@@ -13,6 +13,9 @@ Progress 도메인은 수강생의 실제 학습 활동을 추적하고 기록�
   * `Enrollment`: "이 강의를 들을 수 있는가?" (접근 제어, 수강 기간)
   * `Progress`: "얼마나 들었는가?" (학습 시간, 완료 여부)
   * 이 둘을 분리함으로써, 수강 권한 로직과 학습 기록 로직이 섞이지 않게 설계함.
+    Enrollment와 Progress의 역할 분리는 프로젝트 초기의 중요한 리팩토링 결정이었습니다. 초기에는 
+    Enrollment가 진도 관리 책임까지 가지려 했으나, 유지보수성과 확장성을 위해 현재와 같이 명확히 분리
+    되었습니다.
 
 ### 2.2 상세 추적 (Granular Tracking)
 * **Resource 단위 기록**: 단순히 '강의(Lecture)'를 봤다가 아니라, 강의 내의 특정 '리소스(`LectureResource`)'를 얼마나(`watchedDuration`) 봤는지 기록.
@@ -47,7 +50,15 @@ Progress 도메인은 수강생의 실제 학습 활동을 추적하고 기록�
 * **진도 업데이트 (`updateProgress`)**:
   1. `Enrollment` 유효성(본인 확인, 만료 여부) 검증.
   2. `watchedDuration`이 전체 길이를 초과하지 않는지 검증.
-  3. 완료 조건(90% 이상 시청 등) 달성 시 `isCompleted = true` 처리.
+  3. 완료 조건(100%) 달성 시 `isCompleted = true` 처리.
+     Progress 엔티티 자체는 완료 조건을 판단하지 않습니다. ProgressCommandUseCase에서 request.
+     WatchedDuration() >= totalDuration 과 같이 완료 여부를 판단한 뒤, 그 결과(boolean)를
+     progress.updateProgress() 메서드에 인자로 넘겨주고 있습니다. Progress 엔티티는 단지 전달받은
+     isCompleted 값을 저장할 뿐. 즉, UseCase 계층에서 완료 조건(예 : 영상 시청 시간이 총 길이를 넘어서는
+     경우)을 판단하여, 그 결과를 progress.updateProgress()에 전달하여 isCompleted 상태를 갱신함. 
+     진도 업데이트 로직은 멱등성을 가지도록 설계되었습니다. 즉, Progress 레코드가 없을 경우 새로 생성하고, 있을  
+     경우 갱신하여 API가 여러 번 호출되어도 항상 동일한 최종 상태를 보장합니다.
+
 * **학습 이력 조회 (`getLearningHistory`)**:
   1. `CourseFinder`를 통해 전체 커리큘럼(강의/리소스 목록) 조회.
   2. `ProgressRepository`에서 내 진도 데이터 조회.
@@ -64,3 +75,9 @@ Progress 도메인은 수강생의 실제 학습 활동을 추적하고 기록�
   * `watchedDuration` 업데이트 간격 제한(Throttling).
 3. **통계 및 분석**:
   * 학습 패턴 분석(어느 구간에서 이탈이 많은지)을 위한 로그성 데이터 적재(Data Warehouse) 파이프라인 구축.
+
+
+## 6. 주의 사항
+  *  호출 빈도 : "updateProgress API는 사용자의 학습 활동 중에 매우 빈번하게 호출될 수 있으므로, API의 응답 속도와 DB 부하에 신경 써야 합니다. 현재는 단순 UPDATE 쿼리지만, 향후 복잡한 로직이 추가될 경우 성능 테스트가 필수적입니다.
+  * 데이터 정합성 : Progress는 항상 유효한 Enrollment와 LectureResource에 종속되어야 합니다. 데이터를
+    직접 생성하거나 수정할 때 이 관계가 깨지지 않도록 주의해야 합니다.
