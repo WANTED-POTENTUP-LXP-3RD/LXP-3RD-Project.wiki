@@ -1,5 +1,3 @@
-# User Domain Overview
-
 User 도메인의 설계 의도, 엔티티 구조, 주요 정책 및 향후 로드맵 정리.
 
 ## 1. 개요 (Overview)
