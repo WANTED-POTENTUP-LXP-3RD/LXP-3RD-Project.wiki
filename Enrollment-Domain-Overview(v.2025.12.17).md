@@ -67,6 +67,4 @@ Enrollment 도메인은 사용자의 '강좌 수강 등록' 상태를 관리하�
   * `Progress`가 100%가 되어 `EnrollmentStatus`가 `COMPLETED`로 변경되는 시점에 수료증 발급 로직 연동.
 2. **수강 기한 제한**:
   * 현재는 무제한 수강(`Lifetime Access`).
-  * 추후 `expiredAt` 필드를 추가하여 기간제 수강권 기능 구현 필요.
-3. **대량 등록 (Bulk Enrollment)**:
-  * B2B 기업 교육 등을 위해 엑셀 업로드 등을 통한 일괄 수강 등록 기능.
+  * 추후 `expiredAt` 필드를 추가하여 기간제 수강권 기능 구현도 고려할 수 있음.
