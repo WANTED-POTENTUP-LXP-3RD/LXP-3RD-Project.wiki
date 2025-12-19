@@ -6,6 +6,8 @@ Payment 도메인은 사용자의 '구매 의도(Order)'를 '실제 거래(Payme
 * **핵심 역할**: 주문 생성, 결제 검증(Verification), 수강 권한 부여 연동
 * **설계 원칙**: 데이터 무결성(검증 중심), 외부 시스템 의존성 격리(Adapter 패턴)
 
+<br>
+
 ## 2. 히스토리 및 설계 의도 (History & Design Rationale)
 
 ### 2.1 검증 기반 결제 (Verification First)
@@ -25,6 +27,8 @@ Payment 도메인은 사용자의 '구매 의도(Order)'를 '실제 거래(Payme
 * **구현**:
   * `OrderQueryPort` / `OrderCommandPort`: 주문 정보 조회 및 상태 변경.
   * `EnrollmentCommandPort`: 결제 성공 시 수강 등록 처리.
+
+<br>
 
 ## 3. 엔티티 구조 (Entity Structure)
 
@@ -48,6 +52,8 @@ Payment 도메인은 사용자의 '구매 의도(Order)'를 '실제 거래(Payme
   * `orderLines`: 주문 항목 목록 (강좌 ID, 가격).
 * **특징**: `Course`의 가격 정보를 스냅샷 형태로 저장하여, 추후 강좌 가격이 변동되어도 주문 당시 가격을 보존.
 
+<br>
+
 ## 4. 아키텍처 (Architecture)
 
 ### 4.1 결제 프로세스 (Transaction Script)
@@ -69,15 +75,29 @@ Payment 도메인은 사용자의 '구매 의도(Order)'를 '실제 거래(Payme
     * `OrderCommandAdapter`: 주문 상태 변경 구현체.
     * `EnrollmentCommandAdapter`: 수강 등록 구현체.
 
+<br>
+
 ## 5. 향후 계획 (Roadmap & TODO)
 
-1.  **PG사 연동 고도화**:
-    * 현재는 검증 로직이 Mock 또는 단순화되어 있음.
-    * 실제 PortOne(Iamport) 또는 Toss Payments API 연동 및 Webhook 처리 구현 필요.
-2.  **환불 처리 (Refund)**:
+1.  **PG사 연동 고도화**: `4차`
+    * 현재는 검증 로직이 단순화되어 있음(결제 승인 API의 응답이 반드시 성공한다고 가정함).
+    * 실제 Toss Payments API 연동 및 Webhook 처리 구현 필요.
+2.  **수강 취소에 따른 환불 처리**: `4차`
     * 전액 환불 및 부분 환불 로직 구현.
     * 환불 시 `Enrollment` 상태(`ACTIVE` → `CANCELED`) 동기화 및 수강 권한 회수.
-3.  **동시성 제어**:
-    * 동일 주문에 대해 중복 결제 요청이 올 경우에 대한 분산 락(Distributed Lock) 적용 고려.
-4.  **쿠폰 및 할인 가능성 고려**:
+3.  **장바구니 기능**: `4차`
+    * 장바구니 저장 및 조회
+    * 묶음 결제 구현
+4.  **설계 고도화**: `4차`
+    * 멱등키 기반 중복 결제 준비 시도 방지
+    * BC 경계 침범 코드 ➡️ 이벤트 기반으로 리팩터링
+    * 결제는 성공했지만, 수강신청이 안 됐을 경우 이벤트 핸들링 방법 (운영 / 설계 측면 모두 고려)
+    * 중간 테이블을 두고 승인된 결제만 정리하는 구조
+      기존 테이블은 안정성을 위해 조회/생성만 허용
+    * paymentId를 의미 단위 별도 컬럼으로 분리
+5.  **테스트 보완**: `4차`
+    * E2E 테스트 코드 작성
+    * PG 연동 관련 Mock 테스트 작성
+6.  **할인 및 쿠폰 가능성 고려**: `5차`
     * `Order` 생성 시 쿠폰 적용 로직 및 `Payment` 금액 차감 로직 추가.
+    * 할인 및 쿠폰 관련 정책 수립
